@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>HR Productivity Snake</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <link rel="stylesheet" href="../styles/stylesheet.css">
+
+  <style>
+    body {
+      overflow: hidden;
+    }
+
+    .app-wrapper {
+      height: calc(100vh - 120px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1rem;
+    }
+
+    .game-container {
+      position: relative;
+      text-align: center;
+    }
+
+    canvas {
+      border: 1px solid #e5e5e5;
+      border-radius: 12px;
+      background-color: #ffffff;
+    }
+
+    .score {
+      margin-top: 0.75rem;
+      font-weight: 500;
+    }
+
+    /* Overlay instead of layout insertion */
+    .game-over-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(4px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .game-over-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  </style>
+</head>
+
+<body>
+
+  <nav>
+    <ul>
+      <li><a href="../index.html">Home</a></li>
+      <li><a href="resume.html">Résumé</a></li>
+      <li><a href="scratch.html">Scratch Page</a></li>
+    </ul>
+  </nav>
+
+  <div class="app-wrapper">
+    <main class="container">
+
+      <div class="section">
+        <h1>HR Productivity Snake</h1>
+        <p class="muted">
+          Grow organizational value while avoiding burnout! Also can we all agree that the ways AI came up with to make this more 'HR' focused is hilarous, like I couldn't've made something this tacky myself haha.
+        </p>
+      </div>
+
+      <div class="game-container">
+
+        <canvas id="gameCanvas" width="400" height="400"></canvas>
+
+        <div class="score">
+          Organizational Value: <span id="score">0</span>
+        </div>
+
+        <!-- FIXED overlay -->
+        <div class="game-over-overlay" id="gameOver">
+          <p class="muted">Burnout reached — productivity stalled.</p>
+          <button class="button" onclick="startGame()">Restart</button>
+        </div>
+
+      </div>
+
+    </main>
+  </div>
+
+  <footer>
+    <p>AI-assisted web app · BYU Information Systems</p>
+  </footer>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const box = 20;
+
+    let snake, direction, food, score, running;
+
+    document.addEventListener("keydown", changeDirection);
+
+    function startGame() {
+      document.getElementById("gameOver").classList.remove("active");
+
+      snake = [{ x: 9 * box, y: 10 * box }];
+      direction = "RIGHT";
+      score = 0;
+      running = true;
+      document.getElementById("score").textContent = score;
+
+      food = randomFood();
+
+      clearInterval(window.loop);
+      window.loop = setInterval(draw, 120);
+    }
+
+    function changeDirection(e) {
+      if (["ArrowLeft", "ArrowUp", "ArrowRight", "ArrowDown"].includes(e.key)) {
+        e.preventDefault();
+      }
+      if (!running) return;
+
+      if (e.key === "ArrowLeft" && direction !== "RIGHT") direction = "LEFT";
+      else if (e.key === "ArrowUp" && direction !== "DOWN") direction = "UP";
+      else if (e.key === "ArrowRight" && direction !== "LEFT") direction = "RIGHT";
+      else if (e.key === "ArrowDown" && direction !== "UP") direction = "DOWN";
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      snake.forEach((s, i) => {
+        ctx.fillStyle = i === 0 ? "#0071e3" : "#a6c8ff";
+        ctx.fillRect(s.x, s.y, box, box);
+      });
+
+      ctx.fillStyle = "#34c759";
+      ctx.fillRect(food.x, food.y, box, box);
+
+      let headX = snake[0].x;
+      let headY = snake[0].y;
+
+      if (direction === "LEFT") headX -= box;
+      if (direction === "UP") headY -= box;
+      if (direction === "RIGHT") headX += box;
+      if (direction === "DOWN") headY += box;
+
+      if (headX === food.x && headY === food.y) {
+        score++;
+        document.getElementById("score").textContent = score;
+        food = randomFood();
+      } else {
+        snake.pop();
+      }
+
+      const newHead = { x: headX, y: headY };
+
+      if (
+        headX < 0 || headY < 0 ||
+        headX >= canvas.width || headY >= canvas.height ||
+        collision(newHead)
+      ) {
+        endGame();
+        return;
+      }
+
+      snake.unshift(newHead);
+    }
+
+    function endGame() {
+      running = false;
+      clearInterval(window.loop);
+      document.getElementById("gameOver").classList.add("active");
+
+      // release keyboard focus
+      canvas.blur();
+    }
+
+    function collision(head) {
+      return snake.some(seg => seg.x === head.x && seg.y === head.y);
+    }
+
+    function randomFood() {
+      return {
+        x: Math.floor(Math.random() * 19 + 1) * box,
+        y: Math.floor(Math.random() * 19 + 1) * box
+      };
+    }
+
+    startGame();
+  </script>
+
+</body>
+</html>
